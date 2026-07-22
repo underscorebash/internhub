@@ -7,7 +7,16 @@ from werkzeug.utils import secure_filename
 import config
 from database import get_db_connection, init_db
 
-app = Flask(__name__)
+# Explicit absolute paths for templates and static folders to fix Vercel deployment pathing
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+STATIC_DIR = os.path.join(BASE_DIR, 'static')
+TEMPLATE_DIR = os.path.join(BASE_DIR, 'templates')
+
+app = Flask(__name__, 
+            static_folder=STATIC_DIR, 
+            template_folder=TEMPLATE_DIR, 
+            static_url_path='/static')
+
 app.config['SECRET_KEY'] = config.SECRET_KEY
 app.config['UPLOAD_FOLDER'] = config.UPLOAD_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = config.MAX_CONTENT_LENGTH
@@ -61,6 +70,11 @@ def get_current_user():
 @app.context_processor
 def inject_user():
     return dict(current_user=get_current_user(), user_role=session.get('role'))
+
+# Explicit route for serving static files if reverse proxy bypasses default handler
+@app.route('/static/<path:filename>')
+def custom_static(filename):
+    return send_from_directory(STATIC_DIR, filename)
 
 # --- Public Routes ---
 @app.route('/')
