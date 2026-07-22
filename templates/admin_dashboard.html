@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Portal - CampusIntern{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+  <!-- Left Sidebar Navigation -->
+  <aside class="glass-panel dashboard-sidebar">
+    <div style="text-align: center; margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color);">
+      <div class="user-avatar" style="width: 56px; height: 56px; font-size: 1.5rem; margin: 0 auto 0.5rem auto; background: var(--primary-gradient);">
+        <i class="fa-solid fa-user-shield"></i>
+      </div>
+      <h3 style="font-size: 1.05rem; font-weight: 700;">College Admin</h3>
+      <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.15rem;">Placement Cell Control</p>
+      <span class="user-role-badge role-admin" style="margin-top: 0.4rem; display: inline-block;">System Administrator</span>
+    </div>
+
+    <ul class="sidebar-menu">
+      <li>
+        <button type="button" class="sidebar-btn active" data-tab-target="tabOverview">
+          <i class="fa-solid fa-chart-pie icon"></i> Overview
+        </button>
+      </li>
+      <li>
+        <button type="button" class="sidebar-btn" data-tab-target="tabManageStudents">
+          <i class="fa-solid fa-user-graduate icon"></i> Students ({{ students | length }})
+        </button>
+      </li>
+      <li>
+        <button type="button" class="sidebar-btn" data-tab-target="tabManageCompanies">
+          <i class="fa-solid fa-building icon"></i> Companies ({{ companies | length }})
+        </button>
+      </li>
+      <li>
+        <button type="button" class="sidebar-btn" data-tab-target="tabManageInternships">
+          <i class="fa-solid fa-briefcase icon"></i> Listings ({{ internships | length }})
+        </button>
+      </li>
+      <li>
+        <button type="button" class="sidebar-btn" data-tab-target="tabApplicationsLog">
+          <i class="fa-solid fa-list-check icon"></i> App Logs ({{ applications | length }})
+        </button>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- Right Main Content Area -->
+  <main class="dashboard-main">
+
+    <!-- TAB 1: SYSTEM OVERVIEW -->
+    <section id="tabOverview" class="tab-content active">
+      <div style="margin-bottom: 1.25rem;">
+        <h2 style="font-size: 1.4rem; font-weight: 800;">Placement Portal Analytics</h2>
+        <p style="color: var(--text-muted); font-size: 0.88rem;">Real-time metrics and administration overview.</p>
+      </div>
+
+      <div class="hero-stats" style="margin: 0 0 1.5rem 0;">
+        <div class="stat-card">
+          <div class="stat-number">{{ student_count }}</div>
+          <div class="stat-label">Students</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">{{ company_count }}</div>
+          <div class="stat-label">Companies</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">{{ job_count }}</div>
+          <div class="stat-label">Listings</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">{{ app_count }}</div>
+          <div class="stat-label">Applications</div>
+        </div>
+      </div>
+
+      <!-- Quick Summary Cards -->
+      <div class="filter-grid" style="grid-template-columns: 1fr 1fr; align-items: flex-start; gap: 1.25rem;">
+        <div class="glass-panel" style="padding: 1.25rem;">
+          <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 0.85rem;"><i class="fa-solid fa-clock-rotate-left"></i> Recent Postings</h3>
+          <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.65rem;">
+            {% for job in internships[:5] %}
+              <li style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.4rem; gap: 0.5rem;">
+                <div>
+                  <strong style="color: var(--text-main); font-size: 0.88rem;">{{ job.title }}</strong><br>
+                  <small style="color: var(--primary-indigo);">{{ job.company_name }}</small>
+                </div>
+                <span class="badge badge-active">{{ job.type }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <div class="glass-panel" style="padding: 1.25rem;">
+          <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 0.85rem;"><i class="fa-solid fa-bolt"></i> System Health</h3>
+          <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(15, 23, 42, 0.6); padding: 0.65rem; border-radius: var(--radius-sm);">
+              <span style="font-size: 0.85rem;">Database Engine</span>
+              <span class="badge badge-accepted">SQLite / Serverless</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(15, 23, 42, 0.6); padding: 0.65rem; border-radius: var(--radius-sm);">
+              <span style="font-size: 0.85rem;">Authentication</span>
+              <span class="badge badge-accepted">Werkzeug SHA-256</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(15, 23, 42, 0.6); padding: 0.65rem; border-radius: var(--radius-sm);">
+              <span style="font-size: 0.85rem;">Vercel Deployment</span>
+              <span class="badge badge-accepted">Configured</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MANAGE STUDENTS -->
+    <section id="tabManageStudents" class="tab-content">
+      <div style="margin-bottom: 1.25rem;">
+        <h2 style="font-size: 1.4rem; font-weight: 800;">Registered Students Directory</h2>
+        <p style="color: var(--text-muted); font-size: 0.88rem;">View student details, GPA, applications, and account controls.</p>
+      </div>
+
+      <div class="table-responsive glass-panel">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Student Name</th>
+              <th>Email</th>
+              <th>College Roll</th>
+              <th>Department</th>
+              <th>GPA</th>
+              <th>Applications</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in students %}
+              <tr>
+                <td style="font-weight: 700;">{{ s.full_name or 'N/A' }}</td>
+                <td>{{ s.email }}</td>
+                <td>{{ s.college_id or 'N/A' }}</td>
+                <td>{{ s.department or 'N/A' }}</td>
+                <td style="color: var(--accent-emerald); font-weight: 700;">{{ s.gpa or 'N/A' }}</td>
+                <td><span class="badge badge-reviewed">{{ s.app_count }} submitted</span></td>
+                <td>
+                  <form method="POST" action="{{ url_for('admin_delete_user', user_id=s.user_id) }}" onsubmit="return confirm('Delete student account {{ s.email }}?');">
+                    <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-user-minus"></i> Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: MANAGE COMPANIES -->
+    <section id="tabManageCompanies" class="tab-content">
+      <div style="margin-bottom: 1.25rem;">
+        <h2 style="font-size: 1.4rem; font-weight: 800;">Registered Companies Directory</h2>
+        <p style="color: var(--text-muted); font-size: 0.88rem;">View partner companies, posted jobs count, and accounts.</p>
+      </div>
+
+      <div class="table-responsive glass-panel">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Company Name</th>
+              <th>Account Email</th>
+              <th>Industry</th>
+              <th>Location</th>
+              <th>Posted Jobs</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in companies %}
+              <tr>
+                <td style="font-weight: 700; color: var(--primary-indigo);">{{ c.company_name }}</td>
+                <td>{{ c.email }}</td>
+                <td>{{ c.industry or 'N/A' }}</td>
+                <td>{{ c.location or 'N/A' }}</td>
+                <td><span class="badge badge-active">{{ c.job_count }} jobs</span></td>
+                <td>
+                  <form method="POST" action="{{ url_for('admin_delete_user', user_id=c.user_id) }}" onsubmit="return confirm('Delete company account {{ c.email }}?');">
+                    <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i> Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: MANAGE INTERNSHIPS -->
+    <section id="tabManageInternships" class="tab-content">
+      <div style="margin-bottom: 1.25rem;">
+        <h2 style="font-size: 1.4rem; font-weight: 800;">All Campus Internship Listings</h2>
+        <p style="color: var(--text-muted); font-size: 0.88rem;">Moderate posted internships across all companies.</p>
+      </div>
+
+      <div class="table-responsive glass-panel">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Job Title</th>
+              <th>Company</th>
+              <th>Type / Stipend</th>
+              <th>Deadline</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for job in internships %}
+              <tr>
+                <td style="font-weight: 700;">{{ job.title }}</td>
+                <td style="color: var(--primary-indigo);">{{ job.company_name }}</td>
+                <td>{{ job.type }} ({{ job.stipend }})</td>
+                <td>{{ job.deadline }}</td>
+                <td><span class="badge badge-{{ job.status }}">{{ job.status }}</span></td>
+                <td>
+                  <form method="POST" action="{{ url_for('admin_delete_internship', job_id=job.id) }}" onsubmit="return confirm('Delete this internship listing?');">
+                    <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i> Remove</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 5: APPLICATION LOGS -->
+    <section id="tabApplicationsLog" class="tab-content">
+      <div style="margin-bottom: 1.25rem;">
+        <h2 style="font-size: 1.4rem; font-weight: 800;">Global Applications Log</h2>
+        <p style="color: var(--text-muted); font-size: 0.88rem;">Complete audit log of all submitted student applications.</p>
+      </div>
+
+      <div class="table-responsive glass-panel">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Student Name</th>
+              <th>Company</th>
+              <th>Position</th>
+              <th>Applied Date</th>
+              <th>Current Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for app in applications %}
+              <tr>
+                <td style="font-weight: 700;">{{ app.full_name }}</td>
+                <td style="color: var(--primary-indigo);">{{ app.company_name }}</td>
+                <td>{{ app.job_title }}</td>
+                <td>{{ app.applied_at[:10] }}</td>
+                <td><span class="badge badge-{{ app.status }}">{{ app.status }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In - CampusIntern{% endblock %}
+
+{% block content %}
+<div style="max-width: 440px; margin: 3rem auto;">
+  <div class="glass-panel" style="padding: 2.25rem;">
+    <div style="text-align: center; margin-bottom: 2rem;">
+      <div class="logo-icon" style="width: 48px; height: 48px; font-size: 1.5rem; margin: 0 auto 1rem auto; background: var(--primary-gradient); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; color: #fff;">
+        <i class="fa-solid fa-lock"></i>
+      </div>
+      <h2 style="font-size: 1.75rem; font-weight: 800;">Welcome Back</h2>
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem;">Sign in to access your portal dashboard</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('login') }}">
+      <div class="form-group">
+        <label class="form-label"><i class="fa-solid fa-envelope"></i> Email Address</label>
+        <input type="email" name="email" class="form-control" placeholder="name@college.edu or hr@company.com" required autofocus>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label"><i class="fa-solid fa-key"></i> Password</label>
+        <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem; padding: 0.8rem;"><i class="fa-solid fa-right-to-bracket"></i> Sign In</button>
+    </form>
+
+    <div style="text-align: center; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-color); font-size: 0.9rem; color: var(--text-muted);">
+      Don't have an account yet? <a href="{{ url_for('register') }}" style="font-weight: 600;">Register Here</a>
+    </div>
+
+    <!-- Demo Credentials Box -->
+    <div style="margin-top: 1.75rem; padding: 0.85rem; background: rgba(15, 23, 42, 0.8); border: 1px dashed var(--border-color-glow); border-radius: var(--radius-sm); font-size: 0.8rem;">
+      <p style="font-weight: 700; color: var(--accent-amber); margin-bottom: 0.4rem;"><i class="fa-solid fa-flask"></i> Quick Demo Accounts:</p>
+      <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.2rem; color: var(--text-muted);">
+        <li><strong>Student:</strong> <code>alex@student.edu</code> / <code>student123</code></li>
+        <li><strong>Company:</strong> <code>hr@techcorp.com</code> / <code>company123</code></li>
+        <li><strong>Admin:</strong> <code>admin@college.edu</code> / <code>admin123</code></li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

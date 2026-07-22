@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Internships - CampusIntern{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+  <h1 class="hero-title">Launch Your Career with Premier <span class="highlight">Campus Internships</span></h1>
+  <p class="hero-subtitle">Discover top internship opportunities from verified industry partners, apply in 1-click, and track your application status in real-time.</p>
+
+  <div class="hero-stats">
+    <div class="stat-card">
+      <div class="stat-number">{{ active_jobs }}</div>
+      <div class="stat-label">Active Internships</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number">{{ total_students }}</div>
+      <div class="stat-label">Registered Students</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number">{{ total_companies }}</div>
+      <div class="stat-label">Partner Companies</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number">{{ total_placements }}</div>
+      <div class="stat-label">Successful Placements</div>
+    </div>
+  </div>
+</section>
+
+<!-- Search & Filter Bar -->
+<div class="glass-panel filter-card">
+  <form method="GET" action="{{ url_for('index') }}" class="filter-grid">
+    <div class="form-group" style="margin: 0;">
+      <label class="form-label"><i class="fa-solid fa-magnifying-glass"></i> Search Keywords</label>
+      <input type="text" name="search" class="form-control" placeholder="Job title, skills, or company name..." value="{{ search }}">
+    </div>
+
+    <div class="form-group" style="margin: 0;">
+      <label class="form-label"><i class="fa-solid fa-briefcase"></i> Job Type</label>
+      <select name="type" class="form-select">
+        <option value="">All Types</option>
+        <option value="Full-time" {% if job_type == 'Full-time' %}selected{% endif %}>Full-time</option>
+        <option value="Part-time" {% if job_type == 'Part-time' %}selected{% endif %}>Part-time</option>
+        <option value="Remote" {% if job_type == 'Remote' %}selected{% endif %}>Remote</option>
+      </select>
+    </div>
+
+    <div class="form-group" style="margin: 0;">
+      <label class="form-label"><i class="fa-solid fa-location-dot"></i> Location</label>
+      <input type="text" name="location" class="form-control" placeholder="City or Remote..." value="{{ location }}">
+    </div>
+
+    <div style="display: flex; gap: 0.5rem;">
+      <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter"></i> Filter</button>
+      {% if search or job_type or location %}
+        <a href="{{ url_for('index') }}" class="btn btn-secondary" title="Clear Filters"><i class="fa-solid fa-xmark"></i> Clear</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Internship Listings Grid -->
+<div class="job-grid">
+  {% if internships %}
+    {% for job in internships %}
+      <div class="job-card">
+        <div>
+          <div class="job-card-header">
+            <span class="job-company"><i class="fa-solid fa-building"></i> {{ job.company_name }}</span>
+            <span class="badge badge-active">{{ job.type }}</span>
+          </div>
+
+          <h3 class="job-title">{{ job.title }}</h3>
+          
+          <div class="job-meta">
+            <span class="meta-item"><i class="fa-solid fa-location-dot"></i> {{ job.location }}</span>
+            <span class="meta-item"><i class="fa-solid fa-money-bill-wave"></i> {{ job.stipend }}</span>
+            <span class="meta-item"><i class="fa-regular fa-clock"></i> Deadline: {{ job.deadline }}</span>
+          </div>
+
+          <p class="job-desc-snippet">{{ job.description }}</p>
+        </div>
+
+        <div class="job-card-footer">
+          <button onclick="openJobDetailModal({{ job.id }})" class="btn btn-secondary btn-sm"><i class="fa-solid fa-circle-info"></i> Details</button>
+          
+          {% if user_role == 'student' %}
+            {% if job.id in applied_ids %}
+              <button class="btn btn-secondary btn-sm" disabled><i class="fa-solid fa-check-double"></i> Applied</button>
+            {% else %}
+              <button onclick="openApplyModal({{ job.id }}, '{{ job.title | escape }}', '{{ job.company_name | escape }}')" class="btn btn-primary btn-sm"><i class="fa-solid fa-paper-plane"></i> Quick Apply</button>
+            {% endif %}
+          {% elif not current_user %}
+            <a href="{{ url_for('login') }}" class="btn btn-primary btn-sm"><i class="fa-solid fa-paper-plane"></i> Login to Apply</a>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="glass-panel" style="grid-column: 1 / -1; padding: 3rem; text-align: center;">
+      <i class="fa-solid fa-folder-open" style="font-size: 3rem; color: var(--text-dim); margin-bottom: 1rem;"></i>
+      <h3>No internships found matching your criteria</h3>
+      <p style="color: var(--text-muted); margin-top: 0.5rem;">Try adjusting your search terms or filters.</p>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Quick Apply Modal -->
+<div id="applyModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Quick Apply for Internship</h3>
+      <button onclick="closeModal('applyModal')" class="modal-close">&times;</button>
+    </div>
+
+    <form method="POST" action="{{ url_for('apply_internship') }}">
+      <input type="hidden" name="internship_id" id="modalJobId">
+
+      <div style="background: rgba(255,255,255,0.04); padding: 0.85rem; border-radius: var(--radius-sm); margin-bottom: 1rem;">
+        <h4 id="modalJobTitle" style="color: var(--primary-indigo); margin-bottom: 0.2rem; font-size: 1rem;">Job Title</h4>
+        <p id="modalCompanyName" style="color: var(--text-muted); font-size: 0.85rem;">Company Name</p>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Cover Letter / Note to Recruiter (Optional)</label>
+        <textarea name="cover_letter" rows="4" class="form-control" placeholder="Briefly introduce yourself and mention why you are interested in this position..."></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.25rem;">
+        <button type="button" onclick="closeModal('applyModal')" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i> Submit Application</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Job Details Modal -->
+<div id="jobDetailModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <h3 id="detailTitle" class="modal-title">Job Title</h3>
+        <p id="detailCompany" style="color: var(--primary-indigo); font-weight: 600; font-size: 0.9rem;"></p>
+      </div>
+      <button onclick="closeModal('jobDetailModal')" class="modal-close">&times;</button>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.25rem;">
+      <span class="meta-item"><i class="fa-solid fa-location-dot"></i> <span id="detailLocation"></span></span>
+      <span class="meta-item"><i class="fa-solid fa-money-bill-wave"></i> <span id="detailStipend"></span></span>
+      <span class="meta-item"><i class="fa-solid fa-briefcase"></i> <span id="detailType"></span></span>
+      <span class="meta-item"><i class="fa-regular fa-clock"></i> Deadline: <span id="detailDeadline"></span></span>
+    </div>
+
+    <div class="form-group">
+      <h4 style="margin-bottom: 0.4rem; color: var(--text-main); font-size: 0.95rem;">Job Description</h4>
+      <p id="detailDescription" style="color: var(--text-muted); font-size: 0.88rem; white-space: pre-line;"></p>
+    </div>
+
+    <div class="form-group" style="margin-top: 0.85rem;">
+      <h4 style="margin-bottom: 0.4rem; color: var(--text-main); font-size: 0.95rem;">Requirements</h4>
+      <p id="detailRequirements" style="color: var(--text-muted); font-size: 0.88rem; white-space: pre-line;"></p>
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.25rem; border-top: 1px solid var(--border-color); padding-top: 0.85rem;">
+      <button type="button" onclick="closeModal('jobDetailModal')" class="btn btn-secondary">Close</button>
+      {% if user_role == 'student' %}
+        <button id="detailApplyBtn" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i> Apply Now</button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

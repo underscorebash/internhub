@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard - CampusIntern{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+  <!-- Left Sidebar Navigation -->
+  <aside class="glass-panel dashboard-sidebar">
+    <div style="text-align: center; margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color);">
+      <div class="user-avatar" style="width: 56px; height: 56px; font-size: 1.5rem; margin: 0 auto 0.5rem auto;">
+        {{ student.full_name[0] if student.full_name else 'S' }}
+      </div>
+      <h3 style="font-size: 1.05rem; font-weight: 700;">{{ student.full_name or 'Student' }}</h3>
+      <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.15rem;">{{ student.department or 'Department Pending' }}</p>
+      <span class="user-role-badge role-student" style="margin-top: 0.4rem; display: inline-block;">GPA: {{ student.gpa or 'N/A' }}</span>
+    </div>
+
+    <ul class="sidebar-menu">
+      <li>
+        <button type="button" class="sidebar-btn active" data-tab-target="tabApplications">
+          <i class="fa-solid fa-list-check icon"></i> Applications ({{ applications | length }})
+        </button>
+      </li>
+      <li>
+        <button type="button" class="sidebar-btn" data-tab-target="tabBrowse">
+          <i class="fa-solid fa-briefcase icon"></i> Browse Jobs
+        </button>
+      </li>
+      <li>
+        <button type="button" class="sidebar-btn" data-tab-target="tabProfile">
+          <i class="fa-solid fa-user-gear icon"></i> Profile & Resume
+        </button>
+      </li>
+    </ul>
+
+    <!-- Resume Status Indicator -->
+    <div style="margin-top: 1.5rem; padding: 0.85rem; background: rgba(15, 23, 42, 0.6); border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+      <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.4rem;">RESUME STATUS</div>
+      {% if student.resume_filename %}
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <span style="font-size: 0.82rem; color: var(--accent-emerald);"><i class="fa-solid fa-file-pdf"></i> Uploaded</span>
+          <a href="{{ url_for('download_resume', filename=student.resume_filename) }}" class="btn btn-secondary btn-sm" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;"><i class="fa-solid fa-download"></i> View</a>
+        </div>
+      {% else %}
+        <div style="font-size: 0.82rem; color: var(--accent-amber);"><i class="fa-solid fa-triangle-exclamation"></i> No Resume Uploaded</div>
+      {% endif %}
+    </div>
+  </aside>
+
+  <!-- Right Main Content Area -->
+  <main class="dashboard-main">
+    
+    <!-- TAB 1: APPLICATIONS TRACKER -->
+    <section id="tabApplications" class="tab-content active">
+      <div style="margin-bottom: 1.25rem;">
+        <h2 style="font-size: 1.4rem; font-weight: 800;">My Application Status Pipeline</h2>
+        <p style="color: var(--text-muted); font-size: 0.88rem;">Track real-time progress and feedback for all your submitted applications.</p>
+      </div>
+
+      {% if applications %}
+        <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+          {% for app in applications %}
+            <div class="glass-panel" style="padding: 1.25rem;">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem;">
+                <div>
+                  <span class="job-company"><i class="fa-solid fa-building"></i> {{ app.company_name }}</span>
+                  <h3 style="font-size: 1.15rem; font-weight: 700; margin: 0.2rem 0;">{{ app.title }}</h3>
+                  <div class="job-meta" style="margin: 0.4rem 0 0 0;">
+                    <span class="meta-item"><i class="fa-solid fa-location-dot"></i> {{ app.location }}</span>
+                    <span class="meta-item"><i class="fa-solid fa-money-bill-wave"></i> {{ app.stipend }}</span>
+                    <span class="meta-item"><i class="fa-regular fa-calendar"></i> Applied on {{ app.applied_at[:10] }}</span>
+                  </div>
+                </div>
+
+                <span class="badge badge-{{ app.status }}">{{ app.status }}</span>
+              </div>
+
+              <!-- Visual Status Pipeline -->
+              <div class="pipeline-tracker">
+                <div class="pipeline-step {% if app.status in ['pending', 'reviewed', 'shortlisted', 'accepted'] %}completed{% endif %} {% if app.status == 'pending' %}current{% endif %}">
+                  <div class="step-node">1</div>
+                  <span class="step-label">Submitted</span>
+                </div>
+
+                <div class="pipeline-step {% if app.status in ['reviewed', 'shortlisted', 'accepted'] %}completed{% endif %} {% if app.status == 'reviewed' %}current{% endif %}">
+                  <div class="step-node">2</div>
+                  <span class="step-label">Reviewed</span>
+                </div>
+
+                <div class="pipeline-step {% if app.status in ['shortlisted', 'accepted'] %}completed{% endif %} {% if app.status == 'shortlisted' %}current{% endif %}">
+                  <div class="step-node">3</div>
+                  <span class="step-label">Shortlisted</span>
+                </div>
+
+                <div class="pipeline-step {% if app.status == 'accepted' %}completed{% endif %} {% if app.status == 'accepted' %}current{% endif %} {% if app.status == 'rejected' %}rejected{% endif %}">
+                  <div class="step-node">
+                    {% if app.status == 'accepted' %}<i class="fa-solid fa-check"></i>{% elif app.status == 'rejected' %}<i class="fa-solid fa-xmark"></i>{% else %}4{% endif %}
+                  </div>
+                  <span class="step-label">{% if app.status == 'rejected' %}Rejected{% else %}Accepted{% endif %}</span>
+                </div>
+              </div>
+
+              {% if app.feedback %}
+                <div style="background: rgba(15, 23, 42, 0.8); padding: 0.85rem; border-radius: var(--radius-sm); border-left: 3px solid var(--primary-indigo); margin-top: 0.85rem;">
+                  <span style="font-size: 0.78rem; font-weight: 700; color: var(--primary-indigo); text-transform: uppercase;"><i class="fa-solid fa-comment-dots"></i> Company Feedback:</span>
+                  <p style="font-size: 0.88rem; color: var(--text-main); margin-top: 0.2rem;">{{ app.feedback }}</p>
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="glass-panel" style="padding: 2.5rem; text-align: center;">
+          <i class="fa-solid fa-paper-plane" style="font-size: 2.5rem; color: var(--text-dim); margin-bottom: 0.85rem;"></i>
+          <h3>No Applications Submitted Yet</h3>
+          <p style="color: var(--text-muted); margin: 0.4rem 0 1.25rem 0; font-size: 0.9rem;">Explore open opportunities and submit your quick application.</p>
+          <button type="button" onclick="document.querySelector('[data-tab-target=tabBrowse]').click()" class="btn btn-primary"><i class="fa-solid fa-briefcase"></i> Browse Internships</button>
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- TAB 2: BROWSE INTERNSHIPS -->
+    <section id="tabBrowse" class="tab-content">
+      <div style="margin-bottom: 1.25rem;">
+        <h2 style="font-size: 1.4rem; font-weight: 800;">Available College Internships</h2>
+        <p style="color: var(--text-muted); font-size: 0.88rem;">Browse and apply directly to top company postings.</p>
+      </div>
+
+      <div class="job-grid">
+        {% for job in internships %}
+          <div class="job-card">
+            <div>
+              <div class="job-card-header">
+                <span class="job-company"><i class="fa-solid fa-building"></i> {{ job.company_name }}</span>
+                <span class="badge badge-active">{{ job.type }}</span>
+              </div>
+              <h3 class="job-title">{{ job.title }}</h3>
+              <div class="job-meta">
+                <span class="meta-item"><i class="fa-solid fa-location-dot"></i> {{ job.location }}</span>
+                <span class="meta-item"><i class="fa-solid fa-money-bill-wave"></i> {{ job.stipend }}</span>
+              </div>
+              <p class="job-desc-snippet">{{ job.description }}</p>
+            </div>
+
+            <div class="job-card-footer">
+              <button onclick="openJobDetailModal({{ job.id }})" class="btn btn-secondary btn-sm"><i class="fa-solid fa-circle-info"></i> Details</button>
+              {% if job.id in applied_ids %}
+                <button class="btn btn-secondary btn-sm" disabled><i class="fa-solid fa-check-double"></i> Applied</button>
+              {% else %}
+                <button onclick="openApplyModal({{ job.id }}, '{{ job.title | escape }}', '{{ job.company_name | escape }}')" class="btn btn-primary btn-sm"><i class="fa-solid fa-paper-plane"></i> Quick Apply</button>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- TAB 3: PROFILE & RESUME -->
+    <section id="tabProfile" class="tab-content">
+      <div style="margin-bottom: 1.25rem;">
+        <h2 style="font-size: 1.4rem; font-weight: 800;">Student Profile & Resume Upload</h2>
+        <p style="color: var(--text-muted); font-size: 0.88rem;">Keep your profile and resume updated for recruiters to review.</p>
+      </div>
+
+      <div class="filter-grid" style="grid-template-columns: 1fr 1fr; align-items: flex-start; gap: 1.25rem;">
+        <!-- Profile Form -->
+        <div class="glass-panel" style="padding: 1.25rem;">
+          <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem;"><i class="fa-solid fa-user-pen"></i> Personal Information</h3>
+          
+          <form method="POST" action="{{ url_for('update_student_profile') }}">
+            <div class="form-group">
+              <label class="form-label">Full Name</label>
+              <input type="text" name="full_name" class="form-control" value="{{ student.full_name or '' }}" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Phone Number</label>
+              <input type="text" name="phone" class="form-control" value="{{ student.phone or '' }}" placeholder="+1 (555) 000-0000">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">College ID / Roll No</label>
+              <input type="text" name="college_id" class="form-control" value="{{ student.college_id or '' }}">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Department / Major</label>
+              <input type="text" name="department" class="form-control" value="{{ student.department or '' }}">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">GPA Score (Out of 4.0)</label>
+              <input type="number" step="0.01" max="4.0" min="0" name="gpa" class="form-control" value="{{ student.gpa or '' }}">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Key Technical Skills</label>
+              <input type="text" name="skills" class="form-control" value="{{ student.skills or '' }}" placeholder="Python, React, SQL, Git">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Bio / Summary</label>
+              <textarea name="bio" rows="3" class="form-control">{{ student.bio or '' }}</textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;"><i class="fa-solid fa-floppy-disk"></i> Save Profile</button>
+          </form>
+        </div>
+
+        <!-- Resume Upload Card -->
+        <div class="glass-panel" style="padding: 1.25rem;">
+          <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem;"><i class="fa-solid fa-file-arrow-up"></i> Upload Resume</h3>
+
+          <form method="POST" action="{{ url_for('upload_resume') }}" enctype="multipart/form-data">
+            <div style="border: 2px dashed var(--border-color-glow); padding: 1.5rem 1rem; border-radius: var(--radius-md); text-align: center; background: rgba(15, 23, 42, 0.5); margin-bottom: 1rem;">
+              <i class="fa-solid fa-cloud-arrow-up" style="font-size: 2rem; color: var(--primary-indigo); margin-bottom: 0.5rem;"></i>
+              <p style="font-weight: 600; font-size: 0.9rem;">Select your Resume document</p>
+              <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0.2rem 0 0.85rem 0;">PDF, DOC, DOCX (Max 16MB)</p>
+              <input type="file" name="resume" class="form-control" accept=".pdf,.doc,.docx" required style="font-size: 0.82rem;">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;"><i class="fa-solid fa-upload"></i> Upload Resume File</button>
+          </form>
+
+          {% if student.resume_filename %}
+            <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+              <h4 style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.5rem;">ATTACHED RESUME:</h4>
+              <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(255, 255, 255, 0.04); padding: 0.6rem 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+                <span style="font-size: 0.82rem; color: var(--text-main);"><i class="fa-solid fa-file-pdf" style="color: var(--accent-rose);"></i> {{ student.resume_filename }}</span>
+                <a href="{{ url_for('download_resume', filename=student.resume_filename) }}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-download"></i> Download</a>
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Quick Apply Modal -->
+<div id="applyModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Quick Apply for Internship</h3>
+      <button onclick="closeModal('applyModal')" class="modal-close">&times;</button>
+    </div>
+
+    <form method="POST" action="{{ url_for('apply_internship') }}">
+      <input type="hidden" name="internship_id" id="modalJobId">
+
+      <div style="background: rgba(255,255,255,0.04); padding: 0.85rem; border-radius: var(--radius-sm); margin-bottom: 1rem;">
+        <h4 id="modalJobTitle" style="color: var(--primary-indigo); margin-bottom: 0.2rem; font-size: 1rem;">Job Title</h4>
+        <p id="modalCompanyName" style="color: var(--text-muted); font-size: 0.85rem;">Company Name</p>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Cover Letter / Note to Recruiter (Optional)</label>
+        <textarea name="cover_letter" rows="4" class="form-control" placeholder="Briefly introduce yourself and mention why you are interested in this position..."></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.25rem;">
+        <button type="button" onclick="closeModal('applyModal')" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i> Submit Application</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Job Details Modal -->
+<div id="jobDetailModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <h3 id="detailTitle" class="modal-title">Job Title</h3>
+        <p id="detailCompany" style="color: var(--primary-indigo); font-weight: 600; font-size: 0.9rem;"></p>
+      </div>
+      <button onclick="closeModal('jobDetailModal')" class="modal-close">&times;</button>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.25rem;">
+      <span class="meta-item"><i class="fa-solid fa-location-dot"></i> <span id="detailLocation"></span></span>
+      <span class="meta-item"><i class="fa-solid fa-money-bill-wave"></i> <span id="detailStipend"></span></span>
+      <span class="meta-item"><i class="fa-solid fa-briefcase"></i> <span id="detailType"></span></span>
+      <span class="meta-item"><i class="fa-regular fa-clock"></i> Deadline: <span id="detailDeadline"></span></span>
+    </div>
+
+    <div class="form-group">
+      <h4 style="margin-bottom: 0.4rem; color: var(--text-main); font-size: 0.95rem;">Job Description</h4>
+      <p id="detailDescription" style="color: var(--text-muted); font-size: 0.88rem; white-space: pre-line;"></p>
+    </div>
+
+    <div class="form-group" style="margin-top: 0.85rem;">
+      <h4 style="margin-bottom: 0.4rem; color: var(--text-main); font-size: 0.95rem;">Requirements</h4>
+      <p id="detailRequirements" style="color: var(--text-muted); font-size: 0.88rem; white-space: pre-line;"></p>
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.25rem; border-top: 1px solid var(--border-color); padding-top: 0.85rem;">
+      <button type="button" onclick="closeModal('jobDetailModal')" class="btn btn-secondary">Close</button>
+      <button id="detailApplyBtn" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i> Apply Now</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

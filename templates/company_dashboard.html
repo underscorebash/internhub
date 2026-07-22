@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block title %}Company Recruiter Dashboard - CampusIntern{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+  <!-- Left Sidebar Navigation -->
+  <aside class="glass-panel dashboard-sidebar">
+    <div style="text-align: center; margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color);">
+      <div class="user-avatar" style="width: 56px; height: 56px; font-size: 1.5rem; margin: 0 auto 0.5rem auto; background: var(--primary-gradient);">
+        {{ company.company_name[0] if company.company_name else 'C' }}
+      </div>
+      <h3 style="font-size: 1.05rem; font-weight: 700;">{{ company.company_name }}</h3>
+      <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.15rem;">{{ company.industry or 'Tech' }}</p>
+      <span class="user-role-badge role-company" style="margin-top: 0.4rem; display: inline-block;">Verified Recruiter</span>
+    </div>
+
+    <ul class="sidebar-menu">
+      <li>
+        <button type="button" class="sidebar-btn active" data-tab-target="tabListings">
+          <i class="fa-solid fa-list icon"></i> Listings ({{ internships | length }})
+        </button>
+      </li>
+      <li>
+        <button type="button" class="sidebar-btn" data-tab-target="tabPostJob">
+          <i class="fa-solid fa-circle-plus icon"></i> Post Job
+        </button>
+      </li>
+      <li>
+        <button type="button" class="sidebar-btn" data-tab-target="tabApplicants">
+          <i class="fa-solid fa-users icon"></i> Applicants ({{ applicants | length }})
+        </button>
+      </li>
+      <li>
+        <button type="button" class="sidebar-btn" data-tab-target="tabCompanyProfile">
+          <i class="fa-solid fa-building-gear icon"></i> Profile
+        </button>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- Right Main Content Area -->
+  <main class="dashboard-main">
+
+    <!-- TAB 1: MANAGE LISTINGS -->
+    <section id="tabListings" class="tab-content active">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem;">
+        <div>
+          <h2 style="font-size: 1.4rem; font-weight: 800;">My Posted Internships</h2>
+          <p style="color: var(--text-muted); font-size: 0.88rem;">Manage job status, view total applicants, or remove listings.</p>
+        </div>
+        <button type="button" onclick="document.querySelector('[data-tab-target=tabPostJob]').click()" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Post New Job</button>
+      </div>
+
+      {% if internships %}
+        <div class="table-responsive glass-panel">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Job Title</th>
+                <th>Type / Stipend</th>
+                <th>Location</th>
+                <th>Deadline</th>
+                <th>Applicants</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for job in internships %}
+                <tr>
+                  <td style="font-weight: 700;">{{ job.title }}</td>
+                  <td>
+                    <span class="badge badge-active" style="margin-bottom: 0.2rem; display: inline-block;">{{ job.type }}</span><br>
+                    <small style="color: var(--text-muted);">{{ job.stipend }}</small>
+                  </td>
+                  <td>{{ job.location }}</td>
+                  <td>{{ job.deadline }}</td>
+                  <td style="font-weight: 700; color: var(--primary-indigo);">
+                    <i class="fa-solid fa-users"></i> {{ job.applicant_count }} candidate(s)
+                  </td>
+                  <td>
+                    <span class="badge badge-{{ job.status }}">{{ job.status }}</span>
+                  </td>
+                  <td>
+                    <div style="display: flex; gap: 0.4rem;">
+                      <form method="POST" action="{{ url_for('toggle_internship', job_id=job.id) }}" style="display: inline;">
+                        <button type="submit" class="btn btn-secondary btn-sm" title="Toggle Active / Closed Status">
+                          {% if job.status == 'active' %}<i class="fa-solid fa-lock"></i> Close{% else %}<i class="fa-solid fa-lock-open"></i> Activate{% endif %}
+                        </button>
+                      </form>
+                      
+                      <form method="POST" action="{{ url_for('delete_internship', job_id=job.id) }}" onsubmit="return confirm('Are you sure you want to delete this internship listing?');" style="display: inline;">
+                        <button type="submit" class="btn btn-danger btn-sm" title="Delete Listing"><i class="fa-solid fa-trash"></i></button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="glass-panel" style="padding: 2.5rem; text-align: center;">
+          <i class="fa-solid fa-briefcase" style="font-size: 2.5rem; color: var(--text-dim); margin-bottom: 0.85rem;"></i>
+          <h3>No Internships Posted Yet</h3>
+          <p style="color: var(--text-muted); margin: 0.4rem 0 1.25rem 0; font-size: 0.9rem;">Create your first internship listing to start receiving student applications.</p>
+          <button type="button" onclick="document.querySelector('[data-tab-target=tabPostJob]').click()" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Post Internship Now</button>
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- TAB 2: POST NEW INTERNSHIP -->
+    <section id="tabPostJob" class="tab-content">
+      <div style="margin-bottom: 1.25rem;">
+        <h2 style="font-size: 1.4rem; font-weight: 800;">Create Internship Listing</h2>
+        <p style="color: var(--text-muted); font-size: 0.88rem;">Fill in job details to publish your internship to students across campus.</p>
+      </div>
+
+      <div class="glass-panel" style="padding: 1.5rem; max-width: 800px;">
+        <form method="POST" action="{{ url_for('create_internship') }}">
+          <div class="form-group">
+            <label class="form-label">Internship Position Title</label>
+            <input type="text" name="title" class="form-control" placeholder="e.g. Software Engineering Intern" required>
+          </div>
+
+          <div class="filter-grid" style="grid-template-columns: 1fr 1fr 1fr; gap: 0.85rem; margin-bottom: 0.85rem;">
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label">Job Type</label>
+              <select name="type" class="form-select">
+                <option value="Full-time">Full-time</option>
+                <option value="Part-time">Part-time</option>
+                <option value="Remote">Remote</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label">Location</label>
+              <input type="text" name="location" class="form-control" placeholder="San Francisco, CA or Remote" required>
+            </div>
+
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label">Stipend / Salary</label>
+              <input type="text" name="stipend" class="form-control" placeholder="$3,500 / month" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Application Deadline Date</label>
+            <input type="date" name="deadline" class="form-control" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Detailed Job Description</label>
+            <textarea name="description" rows="4" class="form-control" placeholder="Explain core responsibilities, team culture, and learning outcomes..." required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Requirements & Required Skills</label>
+            <textarea name="requirements" rows="3" class="form-control" placeholder="e.g. Proficiency in Python, understanding of Git, 3.0+ GPA..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="padding: 0.75rem 1.75rem;"><i class="fa-solid fa-paper-plane"></i> Publish Internship Listing</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: APPLICANT REVIEW & STATUS MANAGER -->
+    <section id="tabApplicants" class="tab-content">
+      <div style="margin-bottom: 1.25rem;">
+        <h2 style="font-size: 1.4rem; font-weight: 800;">Candidate Applications Manager</h2>
+        <p style="color: var(--text-muted); font-size: 0.88rem;">Review student profiles, download resumes, and update hiring pipeline status.</p>
+      </div>
+
+      {% if applicants %}
+        <div class="table-responsive glass-panel">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Candidate Name</th>
+                <th>Position Applied</th>
+                <th>Dept & GPA</th>
+                <th>Skills</th>
+                <th>Resume</th>
+                <th>Applied Date</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for app in applicants %}
+                <tr>
+                  <td>
+                    <strong style="color: var(--text-main);">{{ app.full_name }}</strong><br>
+                    <small style="color: var(--text-muted);"><i class="fa-solid fa-envelope"></i> {{ app.student_email }}</small>
+                  </td>
+                  <td style="color: var(--primary-indigo); font-weight: 600;">{{ app.job_title }}</td>
+                  <td>
+                    <div>{{ app.department or 'N/A' }}</div>
+                    <small style="color: var(--accent-emerald); font-weight: 700;">GPA: {{ app.gpa or 'N/A' }}</small>
+                  </td>
+                  <td><small style="color: var(--text-muted);">{{ app.skills or 'N/A' }}</small></td>
+                  <td>
+                    {% if app.resume_filename %}
+                      <a href="{{ url_for('download_resume', filename=app.resume_filename) }}" class="btn btn-secondary btn-sm" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;"><i class="fa-solid fa-download"></i> PDF</a>
+                    {% else %}
+                      <span style="font-size: 0.75rem; color: var(--text-dim);">No Resume</span>
+                    {% endif %}
+                  </td>
+                  <td style="font-size: 0.82rem;">{{ app.applied_at[:10] }}</td>
+                  <td><span class="badge badge-{{ app.status }}">{{ app.status }}</span></td>
+                  <td>
+                    <button onclick="openStatusModal({{ app.id }}, '{{ app.full_name | escape }}', '{{ app.status }}', '{{ (app.feedback or '') | escape }}')" class="btn btn-primary btn-sm">
+                      <i class="fa-solid fa-pen-to-square"></i> Review
+                    </button>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="glass-panel" style="padding: 2.5rem; text-align: center;">
+          <i class="fa-solid fa-users-slash" style="font-size: 2.5rem; color: var(--text-dim); margin-bottom: 0.85rem;"></i>
+          <h3>No Applicants Received Yet</h3>
+          <p style="color: var(--text-muted); margin-top: 0.4rem; font-size: 0.9rem;">Applications from students will appear here as soon as they apply.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- TAB 4: COMPANY PROFILE -->
+    <section id="tabCompanyProfile" class="tab-content">
+      <div style="margin-bottom: 1.25rem;">
+        <h2 style="font-size: 1.4rem; font-weight: 800;">Company Profile Settings</h2>
+        <p style="color: var(--text-muted); font-size: 0.88rem;">Update your company branding and recruiter contact information.</p>
+      </div>
+
+      <div class="glass-panel" style="padding: 1.5rem; max-width: 700px;">
+        <form method="POST" action="{{ url_for('update_company_profile') }}">
+          <div class="form-group">
+            <label class="form-label">Company Name</label>
+            <input type="text" name="company_name" class="form-control" value="{{ company.company_name }}" required>
+          </div>
+
+          <div class="filter-grid" style="grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 0.85rem;">
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label">Industry Sector</label>
+              <input type="text" name="industry" class="form-control" value="{{ company.industry or '' }}">
+            </div>
+
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label">Headquarters Location</label>
+              <input type="text" name="location" class="form-control" value="{{ company.location or '' }}">
+            </div>
+          </div>
+
+          <div class="filter-grid" style="grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 0.85rem;">
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label">Official Website URL</label>
+              <input type="url" name="website" class="form-control" value="{{ company.website or '' }}" placeholder="https://company.example.com">
+            </div>
+
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label">Recruiter Contact Email</label>
+              <input type="email" name="contact_email" class="form-control" value="{{ company.contact_email or '' }}">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Company Overview / Description</label>
+            <textarea name="description" rows="4" class="form-control">{{ company.description or '' }}</textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Update Profile</button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Update Status Modal -->
+<div id="statusModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title">Update Application Status</h3>
+        <p style="color: var(--text-muted); font-size: 0.85rem;">Candidate: <strong id="modalStudentName" style="color: var(--primary-indigo);"></strong></p>
+      </div>
+      <button onclick="closeModal('statusModal')" class="modal-close">&times;</button>
+    </div>
+
+    <form method="POST" action="{{ url_for('update_application_status') }}">
+      <input type="hidden" name="application_id" id="modalAppId">
+
+      <div class="form-group">
+        <label class="form-label">Select Pipeline Status</label>
+        <select name="status" id="modalStatusSelect" class="form-select" required>
+          <option value="pending">Pending Review</option>
+          <option value="reviewed">Under Review</option>
+          <option value="shortlisted">Shortlisted for Interview</option>
+          <option value="accepted">Accepted (Offer Extended)</option>
+          <option value="rejected">Not Selected (Rejected)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Recruiter Feedback / Notes to Candidate</label>
+        <textarea name="feedback" id="modalFeedbackText" rows="4" class="form-control" placeholder="Add interview details, next steps, or decision feedback..."></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.25rem;">
+        <button type="button" onclick="closeModal('statusModal')" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Save Status Change</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
